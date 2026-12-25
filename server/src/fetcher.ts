@@ -3,7 +3,10 @@
  * assembly-manual PDFs it links to, and a couple of product photos. Everything
  * here is best-effort — a product page with no PDF still yields usable context.
  */
-import * as cheerio from "cheerio";
+import { parse } from "parse5";
+import { adapter } from "parse5-htmlparser2-tree-adapter";
+import { selectAll, selectOne } from "css-select";
+import { getAttributeValue, removeElement, textContent } from "domutils";
 import { extractText } from "unpdf";
 import { Worker } from "node:worker_threads";
 import fs from "node:fs";
@@ -425,7 +428,14 @@ export interface ParsedPage {
 }
 
 export function parseHtml(html: string, baseUrl: string): ParsedPage {
-  const $ = cheerio.load(html);
+  const doc = parse(html, { treeAdapter: adapter });
+  type El = ReturnType<typeof adapter.createElement>;
+  const all = (selector: string) => selectAll<typeof doc | El, El>(selector, doc);
+  /** Attribute of the first match. */
+  const attrOf = (selector: string, name: string) => {
+    const el = selectOne<typeof doc | El, El>(selector, doc);
+    return el ? getAttributeValue(el, name) : undefined;
+  };
   const abs = (href: string | undefined): string | null => {
     if (!href) return null;
     try {
@@ -438,13 +448,13 @@ export function parseHtml(html: string, baseUrl: string): ParsedPage {
     }
   };
 
-  const title = ($('meta[property="og:title"]').attr("content") || $("title").first().text() || "").trim();
+  const title = (attrOf('meta[property="og:title"]', "content") || textContent(all("title").slice(0, 1))).trim();
   const description = (
-    $('meta[name="description"]').attr("content") ||
-    $('meta[property="og:description"]').attr("content") ||
+    attrOf('meta[name="description"]', "content") ||
+    attrOf('meta[property="og:description"]', "content") ||
     ""
   ).trim();
-  const ogImage = abs($('meta[property="og:image"]').attr("content") || $('meta[name="twitter:image"]').attr("content")) ?? undefined;
+  const ogImage = abs(attrOf('meta[property="og:image"]', "content") || attrOf('meta[name="twitter:image"]', "content")) ?? undefined;
 
   // PDF candidates from anchors. In-page anchors (#tab) and links back to the
   // page itself are never manuals, however promising their text looks.
@@ -456,14 +466,14 @@ export function parseHtml(html: string, baseUrl: string): ParsedPage {
     const prev = candidates.get(url);
     if (!prev || prev.score < score) candidates.set(url, { url, text: text.slice(0, 120), score });
   };
-  $("a[href]").each((_, el) => {
-    const href = $(el).attr("href");
-    if (!href || href.trim().startsWith("#")) return;
-    const text = $(el).text().replace(/\s+/g, " ").trim() || $(el).attr("aria-label") || $(el).attr("title") || "";
+  for (const el of all("a[href]")) {
+    const href = getAttributeValue(el, "href");
+    if (!href || href.trim().startsWith("#")) continue;
+    const text = textContent(el).replace(/\s+/g, " ").trim() || getAttributeValue(el, "aria-label") || getAttributeValue(el, "title") || "";
     const url = abs(href);
-    if (!url) return;
+    if (!url) continue;
     if (looksLikePdfUrl(url) || POSITIVE.test(text)) addCandidate(url, text);
-  });
+  }
   // ... and from anywhere in the raw markup (embedded JSON, data attributes).
   // JSON serialisers escape slashes as \/ or \u002F, so undo that first.
   const unescaped = html.replace(/\\\//g, "/").replace(/\\u002f/gi, "/");
@@ -481,21 +491,21 @@ export function parseHtml(html: string, baseUrl: string): ParsedPage {
 
   // Product images (skip icons/logos/sprites)
   const imgs: string[] = [];
-  $("img[src], img[data-src], source[srcset]").each((_, el) => {
-    const raw = $(el).attr("src") || $(el).attr("data-src") || ($(el).attr("srcset") || "").split(",")[0]?.trim().split(" ")[0];
+  for (const el of all("img[src], img[data-src], source[srcset]")) {
+    const raw = getAttributeValue(el, "src") || getAttributeValue(el, "data-src") || (getAttributeValue(el, "srcset") || "").split(",")[0]?.trim().split(" ")[0];
     const url = abs(raw);
-    if (!url) return;
-    if (/\.(svg|gif)(\?|$)/i.test(url) || /logo|icon|sprite|flag|badge|avatar|pixel|tracking|placeholder/i.test(url)) return;
-    const w = Number($(el).attr("width") || 0);
-    if (w && w < 200) return;
+    if (!url) continue;
+    if (/\.(svg|gif)(\?|$)/i.test(url) || /logo|icon|sprite|flag|badge|avatar|pixel|tracking|placeholder/i.test(url)) continue;
+    const w = Number(getAttributeValue(el, "width") || 0);
+    if (w && w < 200) continue;
     if (!imgs.includes(url)) imgs.push(url);
-  });
+  }
 
   // Readable text
-  $("script, style, noscript, svg, nav, footer, header, iframe, form, button, [aria-hidden='true']").remove();
+  all("script, style, noscript, svg, nav, footer, header, iframe, form, button, [aria-hidden='true']").forEach(removeElement);
   // Keep block boundaries as line breaks so headings and paragraphs don't run together.
-  $("p, h1, h2, h3, h4, h5, h6, li, tr, dd, dt, div, section, article, td, th, br").after("\n");
-  const text = ($("main").text() || $("body").text() || "")
+  for (const el of all("p, h1, h2, h3, h4, h5, h6, li, tr, dd, dt, div, section, article, td, th, br")) adapter.insertText(el, "\n");
+  const text = (textContent(all("main")) || textContent(all("body")))
     .replace(/\s*\n\s*/g, "\n")
     .replace(/[ \t]+/g, " ")
     .replace(/\n{3,}/g, "\n\n")
