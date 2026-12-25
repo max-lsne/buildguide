@@ -143,7 +143,13 @@ export const StepSchema = z.object({
     .describe("Page numbers in the manual PDF that cover this step, if a manual was provided"),
   durationMinutes: z.number().describe("Estimated minutes for this step"),
 });
-export type Step = z.infer<typeof StepSchema>;
+export type Step = z.infer<typeof StepSchema> & {
+  /**
+   * Instances the plan never scheduled, attached to this step by normalizePlan so
+   * they stay visible. Not in the schema above: Claude is never asked to fill it.
+   */
+  unscheduledInstanceIds?: string[];
+};
 
 export const ToolSchema = z.object({
   name: z.string(),
@@ -179,7 +185,7 @@ export const AssemblyPlanSchema = z.object({
   instances: z.array(InstanceSchema),
   steps: z.array(StepSchema),
 });
-export type AssemblyPlan = z.infer<typeof AssemblyPlanSchema>;
+export type AssemblyPlan = Omit<z.infer<typeof AssemblyPlanSchema>, "steps"> & { steps: Step[] };
 
 // ---------------------------------------------------------------------------
 // Normalisation: make a model-produced (or hand-written) plan safe to render.
@@ -394,7 +400,8 @@ export function normalizePlan(input: unknown): AssemblyPlan {
   }
 
   // Any instance never added by a step gets attached to the last step so it is
-  // not lost (or a synthetic final step if there are no steps at all).
+  // not lost (or a synthetic final step if there are no steps at all), and is
+  // flagged there: where it really goes is unknown.
   const orphans = instances.map((i) => i.id).filter((id) => !added.has(id));
   if (orphans.length) {
     if (steps.length === 0) {
@@ -418,6 +425,7 @@ export function normalizePlan(input: unknown): AssemblyPlan {
     }
     const last = steps[steps.length - 1];
     last.addInstances = [...last.addInstances, ...orphans];
+    last.unscheduledInstanceIds = orphans;
     if (last.focusInstanceIds.length === 0) last.focusInstanceIds = [...orphans];
   }
 
@@ -473,6 +481,19 @@ export function visibleInstanceIds(plan: AssemblyPlan, stepIndex: number): Set<s
     for (const id of plan.steps[i].addInstances) out.add(id);
   }
   return out;
+}
+
+/** Text summary of some instances, grouped by component, e.g. "2 × Shelf (B), 1 × Back panel". */
+export function describeInstances(plan: AssemblyPlan, ids: string[]): string {
+  const wanted = new Set(ids);
+  const of = instancesByComponent(plan);
+  return plan.components
+    .map((c) => {
+      const n = (of.get(c.id) ?? []).filter((id) => wanted.has(id)).length;
+      return n ? `${n} × ${c.name}${c.label ? ` (${c.label})` : ""}` : "";
+    })
+    .filter(Boolean)
+    .join(", ");
 }
 
 /** Text summary of a step's hardware, e.g. "8 × cam lock, 4 × wood dowel". */

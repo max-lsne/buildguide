@@ -136,6 +136,8 @@ function compactPlanForChat(plan: AssemblyPlan) {
       title: s.title,
       instruction: s.instruction,
       addInstances: s.addInstances,
+      // Present only when parts were never scheduled, so the assistant does not vouch for their place here.
+      unscheduledInstanceIds: s.unscheduledInstanceIds,
       hardware: s.hardware,
       tools: s.tools,
       tips: s.tips,

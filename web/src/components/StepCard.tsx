@@ -2,7 +2,7 @@ import { useMemo } from "react";
 import { useStore } from "../store";
 import { api } from "../api";
 import { minutes } from "../lib/format";
-import { componentMap, instancesByComponent } from "../../../shared/plan";
+import { componentMap, describeInstances, instancesByComponent, type AssemblyPlan, type Step } from "../../../shared/plan";
 import { pdfSources, pickManualIndex } from "../../../shared/project";
 
 interface Props {
@@ -10,6 +10,16 @@ interface Props {
   onStop: () => void;
   speaking: boolean;
   ttsSupported: boolean;
+}
+
+/** Says which parts are in this step only because the plan never placed them in one. */
+export function UnscheduledNote({ plan, step }: { plan: AssemblyPlan; step: Step }) {
+  if (!step.unscheduledInstanceIds?.length) return null;
+  return (
+    <div className="note warn">
+      ⚠ The plan never says when to fit these parts, so they are shown here: {describeInstances(plan, step.unscheduledInstanceIds)}. Check the manual for the right step.
+    </div>
+  );
 }
 
 export function StepCard({ onSpeak, onStop, speaking, ttsSupported }: Props) {
@@ -85,6 +95,7 @@ export function StepCard({ onSpeak, onStop, speaking, ttsSupported }: Props) {
               ))}
           </div>
         )}
+        <UnscheduledNote plan={plan} step={step} />
         {step.warnings.map((w, i) => (
           <div key={`w${i}`} className="note warn">
             ⚠ {w}

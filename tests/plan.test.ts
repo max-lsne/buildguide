@@ -1,4 +1,7 @@
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
+import { UnscheduledNote } from "../web/src/components/StepCard";
 import { AssemblyPlanSchema, describeHardware, instanceStepIndex, normalizePlan, visibleInstanceIds } from "../shared/plan";
 import { SAMPLE_PLANS } from "../shared/samples/index";
 
@@ -88,6 +91,42 @@ describe("normalizePlan", () => {
   it("accepts short and bare hex colours", () => {
     const plan = normalizePlan({ components: [{ id: "a", color: "#abc" }, { id: "b", color: "aabbcc" }, { id: "c", material: "metal" }] });
     expect(plan.components.map((c) => c.color)).toEqual(["#aabbcc", "#aabbcc", "#b8bec7"]);
+  });
+});
+
+describe("parts the plan never scheduled", () => {
+  const plan = normalizePlan({
+    components: [
+      { id: "side", label: "A", name: "Side panel" },
+      { id: "shelf", label: "B", name: "Shelf" },
+      { id: "back", name: "Back panel" },
+    ],
+    instances: [
+      { id: "side_1", componentId: "side" },
+      { id: "shelf_1", componentId: "shelf" },
+      { id: "shelf_2", componentId: "shelf" },
+      { id: "back_1", componentId: "back" },
+    ],
+    steps: [{ title: "Stand the side up", addInstances: ["side_1"] }, { title: "Fit a shelf", addInstances: ["shelf_1"] }],
+  });
+  const note = (i: number) => renderToStaticMarkup(createElement(UnscheduledNote, { plan, step: plan.steps[i] }));
+
+  it("stay visible in the last step and are flagged there", () => {
+    expect(plan.steps[1].addInstances).toEqual(["shelf_1", "shelf_2", "back_1"]);
+    expect(plan.steps[1].unscheduledInstanceIds).toEqual(["shelf_2", "back_1"]);
+    expect(plan.steps[0].unscheduledInstanceIds).toBeUndefined();
+  });
+  it("are named in the step card, and only there", () => {
+    expect(note(1)).toContain("1 × Shelf (B), 1 × Back panel");
+    expect(note(0)).toBe("");
+  });
+  it("are all flagged when the plan has no steps", () => {
+    const bare = normalizePlan({ components: [{ id: "a" }], instances: [{ id: "x", componentId: "a" }] });
+    expect(bare.steps[0].unscheduledInstanceIds).toEqual(["x"]);
+  });
+  it("do not exist in the samples, and Claude is not asked for the flag", () => {
+    for (const s of SAMPLE_PLANS) expect(normalizePlan(s.plan).steps.some((x) => x.unscheduledInstanceIds)).toBe(false);
+    expect(Object.keys(AssemblyPlanSchema.shape.steps.element.shape)).not.toContain("unscheduledInstanceIds");
   });
 });
 

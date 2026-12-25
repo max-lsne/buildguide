@@ -42,7 +42,7 @@ function StepsList() {
             <div className="m">
               {minutes(step.durationMinutes)}
               {step.addInstances.length ? ` · ${step.addInstances.length} part${step.addInstances.length > 1 ? "s" : ""}` : ""}
-              {step.warnings.length ? " · ⚠" : ""}
+              {step.warnings.length || step.unscheduledInstanceIds?.length ? " · ⚠" : ""}
             </div>
           </span>
         </button>
