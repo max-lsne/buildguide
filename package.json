@@ -2,6 +2,7 @@
   "name": "buildguide",
   "version": "0.1.0",
   "private": true,
+  "license": "MIT",
   "type": "module",
   "description": "Paste a link to any furniture or tent. BuildGuide fetches the manual, asks Claude to compute an interactive 3D assembly plan, and walks you through it with voice.",
   "engines": {
