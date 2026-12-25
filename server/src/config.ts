@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { hostName } from "./guard.js";
 
 // Load a local .env if present (Node >= 21.7). Never throws when the file is missing.
 try {
@@ -58,6 +59,12 @@ export function hasProfileCredentials(env: NodeJS.ProcessEnv = process.env): boo
 export const config = {
   /** Interface to bind. Loopback by default: the API has no auth and can spend API credits. */
   host: process.env.HOST || "127.0.0.1",
+  /**
+   * Host names or addresses, besides this machine's own, that the API answers to
+   * (comma-separated). Empty by default, so binding HOST to a network interface
+   * does not by itself let others list, create or delete guides.
+   */
+  allowedHosts: parseHosts(process.env.BUILDGUIDE_ALLOWED_HOSTS),
   port: parsePositiveInt(process.env.PORT, 8787, "PORT", 65535),
   dataDir: path.resolve(process.env.BUILDGUIDE_DATA_DIR ?? "./data"),
   model: process.env.BUILDGUIDE_MODEL ?? "claude-opus-5-5",
@@ -88,6 +95,19 @@ export const config = {
   /** Hard cap on one fetch (all redirects plus the body), however steady the trickle. */
   fetchMaxTotalMs: 4 * 60_000,
 };
+
+/** Split a comma-separated host list; ports are dropped because the guard compares names only. */
+export function parseHosts(v: string | undefined): string[] {
+  return (v ?? "")
+    .split(",")
+    .filter((entry) => entry.trim() !== "")
+    .map((entry) => {
+      const name = hostName(entry);
+      if (!name) console.warn(`[config] ignoring invalid BUILDGUIDE_ALLOWED_HOSTS entry "${entry.trim()}" (expected a host name or address; put IPv6 in brackets)`);
+      return name;
+    })
+    .filter((name) => name !== "");
+}
 
 export function parsePositiveInt(v: string | undefined, fallback: number, name: string, max = Number.MAX_SAFE_INTEGER): number {
   if (v === undefined || v === "") return fallback;

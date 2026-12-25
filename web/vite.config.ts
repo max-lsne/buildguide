@@ -12,7 +12,8 @@ export default defineConfig({
     proxy: {
       "/api": {
         target: "http://localhost:8787",
-        changeOrigin: true,
+        // Keep the browser's Host header: the server compares it with Origin.
+        changeOrigin: false,
       },
     },
   },
