@@ -43,7 +43,7 @@ export function CameraRig({ bounds, focus, view, nonce, exploded, controlsRef }:
     const fov = THREE.MathUtils.degToRad(camera.fov);
     const fitH = radius / Math.sin(fov / 2);
     const fitW = radius / Math.sin(Math.atan(Math.tan(fov / 2) * aspect));
-    const distance = Math.max(fitH, fitW) * (exploded ? 1.45 : 1);
+    const distance = Math.max(fitH, fitW) * (exploded ? 1.6 : 1);
 
     const target = center.clone();
     if (focus) target.lerp(focus, 0.35);
