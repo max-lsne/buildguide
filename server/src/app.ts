@@ -25,8 +25,7 @@ import { FetchCancelled, FetchError, assertPublicHostLiteral, gatherDocumentatio
 import { PlanCancelled, createPlanner } from "./planner.js";
 import { runClaudeChat, type ChatContext } from "./chat.js";
 import { runMockChat } from "../../shared/assistant.js";
-import { SAMPLE_PLANS, findSample } from "../../shared/samples/index.js";
-import { normalizePlan } from "../../shared/plan.js";
+import { findSample, sampleCards, sampleProject } from "../../shared/samples/index.js";
 import { pickManualIndex, pdfSources, type ChatMessage, type Project, canAttachPdf } from "../../shared/project.js";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -51,7 +50,7 @@ app.get("/api/config", (_req, res) => {
     allowPrivateUrls: config.allowPrivateUrls,
     model: config.model,
     effort: config.effort,
-    samples: SAMPLE_PLANS.map((s) => ({ id: s.id, title: s.title, blurb: s.blurb, steps: s.plan.steps.length, category: s.plan.product.category })),
+    samples: sampleCards(),
   });
 });
 
@@ -101,19 +100,7 @@ app.post("/api/projects", async (req, res) => {
 app.post("/api/projects/sample", async (req, res) => {
   const sample = findSample(String(req.body?.sampleId ?? ""));
   if (!sample) return res.status(404).json({ error: "Unknown sample." });
-  const now = new Date().toISOString();
-  const project: Project = {
-    id: randomUUID().slice(0, 12),
-    url: sample.url,
-    notes: "",
-    createdAt: now,
-    updatedAt: now,
-    status: "ready",
-    progress: "Ready",
-    sources: [{ kind: "text", url: sample.url, title: `${sample.title} (built-in sample)`, size: 0 }],
-    plan: normalizePlan(sample.plan),
-    demo: true,
-  };
+  const project = sampleProject(sample, randomUUID().slice(0, 12));
   await saveProject(project);
   res.status(201).json({ id: project.id });
 });

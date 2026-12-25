@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { api, type AppConfig } from "../api";
+import { DEMO, REPO_URL } from "../demo";
 import type { ProjectSummary } from "../../../shared/project";
 import { hostOf } from "../lib/format";
 import { Logo } from "../components/TopBar";
@@ -71,7 +72,7 @@ export function Home({ config, onOpen }: Props) {
           {config && (
             <span className={`badge ${live ? "ok" : "warn"}`}>
               <span className="dot" />
-              {config.mock ? "Mock mode" : config.hasApiKey ? `Live · ${config.model}` : "Demo mode · no API key"}
+              {DEMO ? "Read-only demo" : config.mock ? "Mock mode" : config.hasApiKey ? `Live · ${config.model}` : "Demo mode · no API key"}
             </span>
           )}
         </div>
@@ -82,31 +83,37 @@ export function Home({ config, onOpen }: Props) {
           <p className="lead">
             A wardrobe, a desk, a dome tent: BuildGuide fetches the manual behind the link, asks Claude to work out every part and every step, and walks you through the build with an interactive 3D model you can talk to.
           </p>
-          <form className="url-form" onSubmit={submit}>
-            <div className="row-input">
-              <input className="input" type="text" inputMode="url" autoComplete="off" spellCheck={false} placeholder="https://www.ikea.com/…/billy-bookcase… or a direct link to the instructions PDF" value={url} onChange={(e) => setUrl(e.target.value)} disabled={busy} required aria-label="Product or manual link" />
-              <button className="btn primary" type="submit" disabled={busy || !url.trim()}>
-                {busy ? <span className="spinner" /> : "Build my guide"}
-              </button>
+          {DEMO ? (
+            <div className="note tip">
+              This demo is read-only. Making a guide from a link runs on your own machine, with your own Claude API key: <a href={`${REPO_URL}#run-it`}>how to run it</a>.
             </div>
-            {showNotes ? (
-              <textarea className="textarea notes" placeholder="Optional notes for Claude: the exact model/colour, what you already know, anything to emphasise…" value={notes} onChange={(e) => setNotes(e.target.value)} disabled={busy} />
-            ) : (
-              <div className="hint">
-                <button type="button" className="btn ghost sm" onClick={() => setShowNotes(true)}>
-                  + Add a note for Claude
+          ) : (
+            <form className="url-form" onSubmit={submit}>
+              <div className="row-input">
+                <input className="input" type="text" inputMode="url" autoComplete="off" spellCheck={false} placeholder="https://www.ikea.com/…/billy-bookcase… or a direct link to the instructions PDF" value={url} onChange={(e) => setUrl(e.target.value)} disabled={busy} required aria-label="Product or manual link" />
+                <button className="btn primary" type="submit" disabled={busy || !url.trim()}>
+                  {busy ? <span className="spinner" /> : "Build my guide"}
                 </button>
-                <span>Works best with a product page that links to its assembly PDF, or the PDF itself.</span>
               </div>
-            )}
-            {!live && (
-              <div className="hint">
-                <span className="badge warn">Demo mode</span>
-                <span>Set ANTHROPIC_API_KEY on the server to analyse new links. The samples below work without it.</span>
-              </div>
-            )}
-            {error && <div className="error" style={{ marginTop: 10 }}>{error}</div>}
-          </form>
+              {showNotes ? (
+                <textarea className="textarea notes" placeholder="Optional notes for Claude: the exact model/colour, what you already know, anything to emphasise…" value={notes} onChange={(e) => setNotes(e.target.value)} disabled={busy} />
+              ) : (
+                <div className="hint">
+                  <button type="button" className="btn ghost sm" onClick={() => setShowNotes(true)}>
+                    + Add a note for Claude
+                  </button>
+                  <span>Works best with a product page that links to its assembly PDF, or the PDF itself.</span>
+                </div>
+              )}
+              {!live && (
+                <div className="hint">
+                  <span className="badge warn">Demo mode</span>
+                  <span>Set ANTHROPIC_API_KEY on the server to analyse new links. The samples below work without it.</span>
+                </div>
+              )}
+              {error && <div className="error" style={{ marginTop: 10 }}>{error}</div>}
+            </form>
+          )}
         </section>
 
         <h2 className="section-title">Try a sample</h2>

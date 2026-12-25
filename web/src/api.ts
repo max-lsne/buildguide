@@ -1,4 +1,5 @@
 import type { ChatEvent, ChatMessage, Project, ProjectSummary } from "../../shared/project";
+import { DEMO, demoApi } from "./demo";
 import { readSse } from "./lib/sse";
 
 export interface AppConfig {
@@ -26,7 +27,7 @@ async function json<T>(res: Response): Promise<T> {
   return (await res.json()) as T;
 }
 
-export const api = {
+const serverApi = {
   config: () => fetch("/api/config").then((r) => json<AppConfig>(r)),
   listProjects: () => fetch("/api/projects").then((r) => json<ProjectSummary[]>(r)),
   getProject: (id: string) => fetch(`/api/projects/${encodeURIComponent(id)}`).then((r) => json<Project>(r)),
@@ -80,3 +81,6 @@ export const api = {
     );
   },
 };
+
+export type Api = typeof serverApi;
+export const api: Api = DEMO ? demoApi : serverApi;

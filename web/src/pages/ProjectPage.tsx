@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { api } from "../api";
 import type { Project } from "../../../shared/project";
+import { pushPath } from "../lib/route";
 import { useStore } from "../store";
 import { Progress } from "../components/Progress";
 import { Workspace } from "../components/Workspace";
@@ -66,7 +67,7 @@ export function ProjectPage({ id, chatBackend, onHome }: Props) {
     retrying.current = true;
     try {
       const { id: newId } = await api.createProject(status.url, status.notes ?? "");
-      window.history.pushState({}, "", `/p/${newId}`);
+      pushPath(`/p/${newId}`);
       window.dispatchEvent(new PopStateEvent("popstate"));
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));

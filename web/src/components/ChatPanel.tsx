@@ -9,6 +9,8 @@ interface Props {
 }
 
 const SUGGESTIONS = ["What tools do I need?", "Which way round does this part go?", "Show me the exploded view", "What's the most common mistake here?", "How long will this take?"];
+/** The rule-based assistant can answer these; most open questions it cannot. */
+const DEMO_SUGGESTIONS = ["What tools do I need?", "What parts do I need?", "Show me the exploded view", "Any safety warnings?", "How long will this take?"];
 
 function actionLabel(a: UiAction, stepTitle?: string): string {
   switch (a.name) {
@@ -74,7 +76,9 @@ export function ChatPanel({ live, onListenOnce, sttSupported }: Props) {
       <div className="chat-body" ref={bodyRef}>
         {chat.length === 0 && (
           <div className="chat-empty">
-            Ask anything about the assembly: where a part goes, which screw to use, what a diagram means. I can also move the 3D view for you.
+            {live
+              ? "Ask anything about the assembly: where a part goes, which screw to use, what a diagram means. I can also move the 3D view for you."
+              : "This is the demo assistant. It answers from the plan with simple rules, not with Claude: ask where a part goes, or which tools a step needs. It can also move the 3D view."}
           </div>
         )}
         {chat.map((m) => (
@@ -95,7 +99,7 @@ export function ChatPanel({ live, onListenOnce, sttSupported }: Props) {
       </div>
       {chat.length === 0 && (
         <div className="suggestions">
-          {SUGGESTIONS.map((s) => (
+          {(live ? SUGGESTIONS : DEMO_SUGGESTIONS).map((s) => (
             <button key={s} className="chip" onClick={() => submit(s)} disabled={busy}>
               {s}
             </button>
@@ -114,7 +118,7 @@ export function ChatPanel({ live, onListenOnce, sttSupported }: Props) {
         <textarea
           className="textarea"
           rows={1}
-          placeholder={busy ? "Thinking…" : "Ask a question… (Enter to send)"}
+          placeholder={busy ? "Thinking…" : "Ask a question…"}
           value={text}
           onChange={(e) => setText(e.target.value)}
           onKeyDown={(e) => {

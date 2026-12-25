@@ -4,8 +4,10 @@ import { fileURLToPath } from "node:url";
 
 const root = fileURLToPath(new URL(".", import.meta.url));
 
-export default defineConfig({
+// `--mode demo` builds the static, read-only demo that GitHub Pages serves from /buildguide/.
+export default defineConfig(({ mode }) => ({
   root,
+  base: mode === "demo" ? "/buildguide/" : "/",
   plugins: [react()],
   server: {
     port: 5173,
@@ -18,9 +20,9 @@ export default defineConfig({
     },
   },
   build: {
-    outDir: "dist",
+    outDir: mode === "demo" ? "dist-demo" : "dist",
     emptyOutDir: true,
     sourcemap: false,
     chunkSizeWarningLimit: 1500,
   },
-});
+}));

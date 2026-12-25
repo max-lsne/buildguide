@@ -129,7 +129,7 @@ export async function runMockChat(ctx: AssistantContext, emit: Emit): Promise<vo
       if (ids.length) act({ name: "highlight_parts", input: { instanceIds: ids } });
       act({ name: "set_exploded", input: { enabled: ids.length > 0 && !comp.isHardware } });
       return say(
-        `${comp.name}${comp.label ? ` (${comp.label})` : ""}: ${comp.description || "see the highlighted part in the 3D view."} There ${comp.qty === 1 ? "is one" : `are ${comp.qty}`} in the box${usedIn.length ? `, used in step${usedIn.length > 1 ? "s" : ""} ${usedIn.map((s) => s.id).join(", ")}` : ""}. I've highlighted it for you.`,
+        `${comp.name}${comp.label ? ` (${comp.label})` : ""}: ${comp.description || "see the highlighted part in the 3D view."} There ${comp.qty === 1 ? "is one" : `are ${comp.qty}`} in the box${usedIn.length ? `, used in step${usedIn.length > 1 ? "s" : ""} ${usedIn.map((s) => s.id).join(", ")}` : ""}.${ids.length ? " I've highlighted it for you." : ""}`,
       );
     }
     case "tools":
@@ -149,7 +149,7 @@ export async function runMockChat(ctx: AssistantContext, emit: Emit): Promise<vo
       return say(step ? step.voiceScript : "Pick a step and I'll read it to you.");
     case "fallback":
       return say(
-        `I'm running in demo mode without an API key, so I can only answer from the plan itself. ${step ? `Right now you're on step ${step.id}: ${step.voiceScript}` : ""} Try asking "where does part A go", "what tools do I need", or "go to step 3". Add an ANTHROPIC_API_KEY to chat with Claude about the actual manual.`,
+        `I'm the demo assistant: I answer from the plan with simple rules, not with Claude. ${step ? `Right now you're on step ${step.id}: ${step.voiceScript}` : ""} Try asking "where does part A go", "what tools do I need", or "go to step 3". To chat with Claude about the actual manual, run BuildGuide locally with your own ANTHROPIC_API_KEY.`,
       );
   }
 }

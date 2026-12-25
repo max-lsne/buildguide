@@ -13,6 +13,8 @@
     "dev:web": "vite --config web/vite.config.ts",
     "build": "npm run build:web && npm run build:server",
     "build:web": "vite build --config web/vite.config.ts",
+    "build:demo": "vite build --mode demo --config web/vite.config.ts",
+    "preview:demo": "vite preview --mode demo --config web/vite.config.ts",
     "build:server": "tsc -p server/tsconfig.json",
     "start": "node dist/server/src/index.js",
     "typecheck": "tsc -p server/tsconfig.json --noEmit && tsc -p web/tsconfig.json --noEmit",

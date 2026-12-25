@@ -1,17 +1,18 @@
 import { useEffect, useState } from "react";
 import { api, type AppConfig } from "./api";
+import { currentPath, pushPath } from "./lib/route";
 import { Home } from "./pages/Home";
 import { ProjectPage } from "./pages/ProjectPage";
 
 function usePath(): [string, (p: string) => void] {
-  const [path, setPath] = useState(window.location.pathname);
+  const [path, setPath] = useState(currentPath);
   useEffect(() => {
-    const onPop = () => setPath(window.location.pathname);
+    const onPop = () => setPath(currentPath());
     window.addEventListener("popstate", onPop);
     return () => window.removeEventListener("popstate", onPop);
   }, []);
   const navigate = (p: string) => {
-    if (p !== window.location.pathname) window.history.pushState({}, "", p);
+    pushPath(p);
     setPath(p);
   };
   return [path, navigate];
