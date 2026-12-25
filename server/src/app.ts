@@ -23,7 +23,8 @@ import {
 } from "./store.js";
 import { FetchCancelled, FetchError, assertPublicHostLiteral, gatherDocumentation, normalizeUrl } from "./fetcher.js";
 import { PlanCancelled, createPlanner } from "./planner.js";
-import { runClaudeChat, runMockChat, type ChatContext } from "./chat.js";
+import { runClaudeChat, type ChatContext } from "./chat.js";
+import { runMockChat } from "../../shared/assistant.js";
 import { SAMPLE_PLANS, findSample } from "../../shared/samples/index.js";
 import { normalizePlan } from "../../shared/plan.js";
 import { pickManualIndex, pdfSources, type ChatMessage, type Project, canAttachPdf } from "../../shared/project.js";

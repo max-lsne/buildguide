@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { findComponentInQuestion, normalizeHistory, routeMockQuestion } from "../server/src/chat";
+import { normalizeHistory } from "../server/src/chat";
+import { findComponentInQuestion, routeMockQuestion } from "../shared/assistant";
 import { normalizePlan } from "../shared/plan";
 import { SAMPLE_PLANS } from "../shared/samples/index";
 import type { ChatMessage } from "../shared/project";
