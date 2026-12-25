@@ -176,27 +176,29 @@ button:disabled { cursor: not-allowed; opacity: 0.55; }
 .info-block ul { margin: 0; padding-left: 18px; }
 .info-block li { margin: 3px 0; color: var(--text-2); }
 
-.viewer { grid-area: viewer; position: relative; min-width: 0; min-height: 0; background: radial-gradient(ellipse at 50% 30%, #1a2029 0%, #0f1115 70%); }
+.viewer { grid-area: viewer; display: flex; flex-direction: column; min-width: 0; min-height: 0; background: radial-gradient(ellipse at 50% 30%, #1a2029 0%, #0f1115 70%); }
+/* Controls, canvas and step card are stacked, so none of them covers the model. */
+.viewer-stage { position: relative; flex: 1; min-height: 0; }
 .viewer canvas { outline: none; }
-.viewer-overlay { position: absolute; inset: 0; pointer-events: none; display: flex; flex-direction: column; }
-.viewer-overlay > * { pointer-events: auto; }
-.view-controls { position: absolute; top: 12px; left: 12px; display: flex; flex-direction: column; gap: 6px; }
-.view-controls .group { display: flex; gap: 4px; padding: 4px; background: rgba(22, 26, 33, 0.85); border: 1px solid var(--border); border-radius: 10px; backdrop-filter: blur(8px); flex-wrap: wrap; }
+.view-controls { display: flex; flex-wrap: wrap; gap: 6px; padding: 12px; }
+.view-controls .group { display: flex; gap: 4px; padding: 4px; background: rgba(22, 26, 33, 0.85); border: 1px solid var(--border); border-radius: 10px; }
 .view-controls .btn { background: transparent; border-color: transparent; color: var(--text-2); }
 .view-controls .btn:hover { background: var(--bg-4); color: var(--text); }
 .view-controls .btn.active { color: var(--accent-2); background: rgba(245, 165, 36, 0.12); }
-.explode { position: absolute; top: 12px; right: 12px; display: flex; align-items: center; gap: 10px; padding: 8px 12px; background: rgba(22, 26, 33, 0.85); border: 1px solid var(--border); border-radius: 10px; backdrop-filter: blur(8px); font-size: 12px; color: var(--text-2); }
+.explode { display: flex; align-items: center; gap: 10px; padding: 4px 4px 4px 12px; background: rgba(22, 26, 33, 0.85); border: 1px solid var(--border); border-radius: 10px; font-size: 12px; color: var(--text-2); }
 .explode input[type=range] { width: 120px; accent-color: var(--accent); }
-.part-tip { position: absolute; left: 12px; bottom: 200px; max-width: 320px; padding: 10px 12px; background: rgba(22, 26, 33, 0.92); border: 1px solid var(--border-2); border-radius: 10px; font-size: 13px; backdrop-filter: blur(8px); }
+/* Narrow enough to stand beside the model, which is centred. */
+.part-tip { position: absolute; left: 12px; bottom: 12px; max-width: min(320px, 33%); padding: 10px 12px; background: rgba(22, 26, 33, 0.92); border: 1px solid var(--border-2); border-radius: 10px; font-size: 13px; backdrop-filter: blur(8px); }
 .part-tip b { display: block; }
 .part-tip .pd { color: var(--text-2); margin-top: 4px; }
 .viewer-empty { position: absolute; inset: 0; display: grid; place-items: center; color: var(--text-3); }
 
-.step-card { position: absolute; left: 12px; right: 12px; bottom: 12px; background: rgba(22, 26, 33, 0.94); border: 1px solid var(--border-2); border-radius: 14px; padding: 14px 16px; backdrop-filter: blur(10px); box-shadow: var(--shadow); max-height: 46%; display: flex; flex-direction: column; }
+/* Fixed height: the model must not resize, nor the buttons move, from one step to the next. */
+.step-card { flex: 0 0 40%; margin: 0 12px 12px; background: rgba(22, 26, 33, 0.94); border: 1px solid var(--border-2); border-radius: 14px; padding: 14px 16px; backdrop-filter: blur(10px); box-shadow: var(--shadow); min-height: 0; display: flex; flex-direction: column; }
 .step-card .head { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
 .step-card .head h2 { margin: 0; font-size: 16px; }
 .step-card .head .k { font-size: 12px; color: var(--text-3); white-space: nowrap; }
-.step-card .body { overflow-y: auto; padding-right: 4px; }
+.step-card .body { flex: 1; overflow-y: auto; padding-right: 4px; }
 .step-card .instruction { margin: 0; font-size: 14px; color: var(--text); white-space: pre-line; }
 .step-card .chips { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px; }
 .chip { display: inline-flex; align-items: center; gap: 6px; padding: 4px 9px; border-radius: 999px; background: var(--bg-4); border: 1px solid var(--border-2); font-size: 12px; color: var(--text-2); }
@@ -245,13 +247,19 @@ button:disabled { cursor: not-allowed; opacity: 0.55; }
   .workspace { grid-template-columns: 280px 1fr 320px; }
 }
 @media (max-width: 960px) {
-  .workspace { grid-template-rows: 54px 1fr 48px; grid-template-columns: 1fr; grid-template-areas: "top" "main" "tabs"; }
+  .workspace { grid-template-rows: 54px minmax(0, 1fr) 48px; grid-template-columns: minmax(0, 1fr); grid-template-areas: "top" "main" "tabs"; }
   .sidebar, .viewer, .chat { grid-area: main; }
   .sidebar, .chat { border: none; }
   .sidebar:not(.mobile-visible), .chat:not(.mobile-visible), .viewer:not(.mobile-visible) { display: none; }
   .mobile-tabs { grid-area: tabs; display: flex; border-top: 1px solid var(--border); background: var(--bg-2); }
   .mobile-tabs button { flex: 1; background: transparent; border: none; color: var(--text-2); font-weight: 500; }
   .mobile-tabs button.active { color: var(--accent-2); }
-  .step-card { max-height: 55%; }
+  .step-card { flex-basis: 48%; }
+  .explode span, .explode input[type=range] { display: none; }
+  .explode { padding: 4px; }
+  .part-tip .pd { display: none; }
+  .topbar { gap: 8px; padding: 0 8px; }
+  .topbar .title { white-space: normal; font-size: 13px; line-height: 1.25; }
+  .topbar .badge, .topbar .subtitle, .topbar .btn-text { display: none; }
   .voice-panel { right: 8px; left: 8px; width: auto; }
 }

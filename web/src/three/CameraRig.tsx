@@ -11,6 +11,8 @@ interface Props {
   view: CameraHint | null;
   /** Any change retriggers the fly-to even when `view` is the same. */
   nonce: number;
+  /** The parts are pulled apart, so the model needs more room. */
+  exploded: boolean;
   controlsRef: React.RefObject<{ target: THREE.Vector3; update: () => void } | null>;
 }
 
@@ -25,10 +27,12 @@ const PRESETS: Record<Exclude<CameraHint, "auto">, [number, number]> = {
   "iso-back": [218, 60],
 };
 
-export function CameraRig({ bounds, focus, view, nonce, controlsRef }: Props) {
+export function CameraRig({ bounds, focus, view, nonce, exploded, controlsRef }: Props) {
   const camera = useThree((s) => s.camera) as THREE.PerspectiveCamera;
   const size = useThree((s) => s.size);
   const goal = useRef<{ pos: THREE.Vector3; target: THREE.Vector3; t: number } | null>(null);
+  /** The nonce already flown to: later changes of size or spread keep the angle the user chose. */
+  const flownTo = useRef<number | null>(null);
   const tmp = useMemo(() => ({ pos: new THREE.Vector3(), target: new THREE.Vector3() }), []);
 
   const center = useMemo(() => bounds.getCenter(new THREE.Vector3()), [bounds]);
@@ -39,29 +43,28 @@ export function CameraRig({ bounds, focus, view, nonce, controlsRef }: Props) {
     const fov = THREE.MathUtils.degToRad(camera.fov);
     const fitH = radius / Math.sin(fov / 2);
     const fitW = radius / Math.sin(Math.atan(Math.tan(fov / 2) * aspect));
-    // Extra room: the step card covers the bottom ~35% of the viewport and the
-    // view controls the top-left, so frame generously and keep the model high.
-    const distance = Math.max(fitH, fitW) * 1.55;
+    const distance = Math.max(fitH, fitW) * (exploded ? 1.45 : 1);
 
     const target = center.clone();
     if (focus) target.lerp(focus, 0.35);
-    target.y -= radius * 0.38;
 
     let az: number;
     let pol: number;
-    if (view && view !== "auto") {
+    if (view && view !== "auto" && flownTo.current !== nonce) {
       [az, pol] = PRESETS[view];
     } else {
-      // Keep the current angle, just re-frame.
-      const sph = new THREE.Spherical().setFromVector3(camera.position.clone().sub(controlsRef.current?.target ?? center));
+      // Keep the angle (the one being flown to, if any), just re-frame.
+      const from = goal.current ?? { pos: camera.position, target: controlsRef.current?.target ?? center };
+      const sph = new THREE.Spherical().setFromVector3(from.pos.clone().sub(from.target));
       az = THREE.MathUtils.radToDeg(sph.theta);
       pol = THREE.MathUtils.radToDeg(sph.phi);
     }
     const sph = new THREE.Spherical(distance, THREE.MathUtils.degToRad(pol), THREE.MathUtils.degToRad(az));
     const pos = new THREE.Vector3().setFromSpherical(sph).add(target);
     goal.current = { pos, target, t: 0 };
+    flownTo.current = nonce;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [view, nonce, bounds, focus?.x, focus?.y, focus?.z, size.width, size.height]);
+  }, [view, nonce, exploded, bounds, focus?.x, focus?.y, focus?.z, size.width, size.height]);
 
   useFrame((_, dt) => {
     const g = goal.current;

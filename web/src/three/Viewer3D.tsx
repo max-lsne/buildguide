@@ -76,103 +76,102 @@ export function Viewer3D() {
 
   return (
     <>
-      <Canvas
-        shadows
-        dpr={[1, 2]}
-        camera={{ fov: 38, near: 1, far: 20000, position: [radius * 2.2, radius * 1.6, radius * 2.6] }}
-        gl={{ antialias: true, alpha: true, preserveDrawingBuffer: true }}
-        onPointerMissed={() => {
-          setSelected(null);
-          setHighlighted([]);
-        }}
-      >
-        <color attach="background" args={["#11141a"]} />
-        <hemisphereLight args={["#dfe8ff", "#2a2420", 0.75]} />
-        <ambientLight intensity={0.25} />
-        <directionalLight
-          position={[radius * 1.2, radius * 2.2, radius * 1.5]}
-          intensity={2.2}
-          castShadow
-          shadow-mapSize={[2048, 2048]}
-          shadow-bias={-0.0004}
-          shadow-camera-left={-radius * 1.5}
-          shadow-camera-right={radius * 1.5}
-          shadow-camera-top={radius * 1.5}
-          shadow-camera-bottom={-radius * 1.5}
-          shadow-camera-near={1}
-          shadow-camera-far={radius * 8}
-        />
-        <directionalLight position={[-radius * 1.5, radius, -radius]} intensity={0.6} />
-        <Suspense fallback={null}>
-          <Assembly
-            plan={plan}
-            bounds={bounds}
-            stepIndex={stepIndex}
-            highlighted={highlighted}
-            hovered={hovered}
-            exploded={exploded}
-            ghostFuture={ghostFuture}
-            showLabels={showLabels}
-            onHover={setHovered}
-            onClick={onPartClick}
-          />
-        </Suspense>
-        <Grid
-          position={[0, -0.05, 0]}
-          args={[radius * 12, radius * 12]}
-          cellSize={10}
-          cellThickness={0.6}
-          cellColor="#2a313d"
-          sectionSize={50}
-          sectionThickness={1}
-          sectionColor="#3a4454"
-          fadeDistance={radius * 7}
-          fadeStrength={1.5}
-          infiniteGrid
-        />
-        <ContactShadows position={[0, 0, 0]} opacity={0.55} scale={radius * 4} blur={2.2} far={radius} resolution={1024} color="#000000" />
-        <OrbitControls
-          ref={controlsRef as never}
-          makeDefault
-          enableDamping
-          dampingFactor={0.1}
-          autoRotate={autoRotate}
-          autoRotateSpeed={0.8}
-          maxPolarAngle={Math.PI / 2 - 0.02}
-          minDistance={radius * 0.3}
-          maxDistance={radius * 8}
-        />
-        <CameraRig bounds={bounds} focus={focus} view={view} nonce={viewNonce} controlsRef={controlsRef} />
-      </Canvas>
-
-      <div className="viewer-overlay">
-        <div className="view-controls">
-          <div className="group" role="group" aria-label="Camera presets">
-            {VIEWS.map((v) => (
-              <button key={v.id} className={`btn sm ${view === v.id ? "active" : ""}`} onClick={() => setView(v.id)} title={`View from the ${v.label.toLowerCase()}`}>
-                {v.label}
-              </button>
-            ))}
-          </div>
-          <div className="group" role="group" aria-label="Display options">
-            <button className={`btn sm ${ghostFuture ? "active" : ""}`} onClick={() => toggle("ghostFuture")} title="Show parts from later steps as ghosts">
-              Ghost upcoming
+      <div className="view-controls">
+        <div className="group" role="group" aria-label="Camera presets">
+          {VIEWS.map((v) => (
+            <button key={v.id} className={`btn sm ${view === v.id ? "active" : ""}`} onClick={() => setView(v.id)} title={`View from the ${v.label.toLowerCase()}`}>
+              {v.label}
             </button>
-            <button className={`btn sm ${showLabels ? "active" : ""}`} onClick={() => toggle("showLabels")} title="Label every part">
-              Labels
-            </button>
-            <button className={`btn sm ${autoRotate ? "active" : ""}`} onClick={() => toggle("autoRotate")} title="Slowly orbit the model">
-              Orbit
-            </button>
-          </div>
+          ))}
+        </div>
+        <div className="group" role="group" aria-label="Display options">
+          <button className={`btn sm ${ghostFuture ? "active" : ""}`} onClick={() => toggle("ghostFuture")} title="Show parts from later steps as ghosts">
+            Ghost upcoming
+          </button>
+          <button className={`btn sm ${showLabels ? "active" : ""}`} onClick={() => toggle("showLabels")} title="Label every part">
+            Labels
+          </button>
+          <button className={`btn sm ${autoRotate ? "active" : ""}`} onClick={() => toggle("autoRotate")} title="Slowly orbit the model">
+            Orbit
+          </button>
         </div>
         <label className="explode" title="Pull the parts apart to see how they fit">
-          Exploded
+          <span>Exploded</span>
           <input type="range" min={0} max={1} step={0.01} value={exploded} onChange={(e) => setExploded(Number(e.target.value))} aria-label="Exploded view amount" />
           <button className="btn sm ghost" onClick={() => setExploded(exploded > 0 ? 0 : 0.8)}>
             {exploded > 0 ? "Reset" : "Explode"}
           </button>
         </label>
+      </div>
+      <div className="viewer-stage">
+        <Canvas
+          shadows="percentage"
+          dpr={[1, 2]}
+          camera={{ fov: 38, near: 1, far: 20000, position: [radius * 2.2, radius * 1.6, radius * 2.6] }}
+          gl={{ antialias: true, alpha: true, preserveDrawingBuffer: true }}
+          onPointerMissed={() => {
+            setSelected(null);
+            setHighlighted([]);
+          }}
+        >
+          <color attach="background" args={["#11141a"]} />
+          <hemisphereLight args={["#dfe8ff", "#2a2420", 0.75]} />
+          <ambientLight intensity={0.25} />
+          <directionalLight
+            position={[radius * 1.2, radius * 2.2, radius * 1.5]}
+            intensity={2.2}
+            castShadow
+            shadow-mapSize={[2048, 2048]}
+            shadow-bias={-0.0004}
+            shadow-camera-left={-radius * 1.5}
+            shadow-camera-right={radius * 1.5}
+            shadow-camera-top={radius * 1.5}
+            shadow-camera-bottom={-radius * 1.5}
+            shadow-camera-near={1}
+            shadow-camera-far={radius * 8}
+          />
+          <directionalLight position={[-radius * 1.5, radius, -radius]} intensity={0.6} />
+          <Suspense fallback={null}>
+            <Assembly
+              plan={plan}
+              bounds={bounds}
+              stepIndex={stepIndex}
+              highlighted={highlighted}
+              hovered={hovered}
+              exploded={exploded}
+              ghostFuture={ghostFuture}
+              showLabels={showLabels}
+              onHover={setHovered}
+              onClick={onPartClick}
+            />
+          </Suspense>
+          <Grid
+            position={[0, -0.05, 0]}
+            args={[radius * 12, radius * 12]}
+            cellSize={10}
+            cellThickness={0.6}
+            cellColor="#2a313d"
+            sectionSize={50}
+            sectionThickness={1}
+            sectionColor="#3a4454"
+            fadeDistance={radius * 7}
+            fadeStrength={1.5}
+            infiniteGrid
+          />
+          <ContactShadows position={[0, 0, 0]} opacity={0.55} scale={radius * 4} blur={2.2} far={radius} resolution={1024} color="#000000" />
+          <OrbitControls
+            ref={controlsRef as never}
+            makeDefault
+            enableDamping
+            dampingFactor={0.1}
+            autoRotate={autoRotate}
+            autoRotateSpeed={0.8}
+            maxPolarAngle={Math.PI / 2 - 0.02}
+            minDistance={radius * 0.3}
+            maxDistance={radius * 8}
+          />
+          <CameraRig bounds={bounds} focus={focus} view={view} nonce={viewNonce} exploded={exploded > 0} controlsRef={controlsRef} />
+        </Canvas>
         {tipInstance && tipComponent && (
           <div className="part-tip">
             <b>

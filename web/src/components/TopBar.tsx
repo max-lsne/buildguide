@@ -34,7 +34,7 @@ export function TopBar({ onNavigateHome, onToggleVoicePanel, voicePanelOpen, sup
     <header className="topbar">
       <button className="btn ghost sm" onClick={onNavigateHome} title="Back to start" style={{ paddingLeft: 6 }}>
         <Logo />
-        <span style={{ fontWeight: 700 }}>BuildGuide</span>
+        <span className="btn-text" style={{ fontWeight: 700 }}>BuildGuide</span>
       </button>
       <div className="title-wrap">
         <div className="title">{plan.product.name}</div>
@@ -59,7 +59,7 @@ export function TopBar({ onNavigateHome, onToggleVoicePanel, voicePanelOpen, sup
         disabled={!supported.tts}
         title={supported.tts ? "Read each step aloud" : "Speech synthesis is not available in this browser"}
       >
-        {voice.speakSteps ? "🔊 Voice on" : "🔇 Voice off"}
+        {voice.speakSteps ? "🔊" : "🔇"} <span className="btn-text">{voice.speakSteps ? "Voice on" : "Voice off"}</span>
       </button>
       <button
         className={`btn sm ${voice.handsFree ? "live" : ""}`}
@@ -67,7 +67,7 @@ export function TopBar({ onNavigateHome, onToggleVoicePanel, voicePanelOpen, sup
         disabled={!supported.stt}
         title={supported.stt ? "Listen continuously for commands like “next”, “repeat”, “where does part A go?”" : "Speech recognition is not available in this browser (try Chrome or Edge)"}
       >
-        {voice.handsFree ? (voiceStatus === "speaking" ? "🎙 Speaking…" : "🎙 Listening") : "🎙 Hands-free"}
+        🎙 <span className="btn-text">{voice.handsFree ? (voiceStatus === "speaking" ? "Speaking…" : "Listening") : "Hands-free"}</span>
       </button>
       <button className={`btn sm icon ${voicePanelOpen ? "active" : ""}`} onClick={onToggleVoicePanel} title="Voice settings & commands" aria-label="Voice settings">
         ⚙
